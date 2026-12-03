@@ -1,0 +1,36 @@
+{
+  "id": "scale-handles",
+  "title": "Scale Handles",
+  "version": "AUTOMATIC",
+  "description": "<p>Scale shape handles to match target screen pixel sizes.</p>",
+  "url": "https://github.com/jarrodlombardo/scale-handles",
+  "compatibility": {
+    "minimum": "14.371",
+    "verified": "14.371"
+  },
+  "authors": [
+    {
+      "name": "Jarrod Lombardo",
+      "discord": "jaberwocky_",
+      "flags": {}
+    }
+  ],
+  "esmodules": [
+    "scripts/scale-handles.js"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "flags": {
+    "hotReload": {
+      "extensions": ["json"],
+      "paths": ["lang/en.json"]
+    }
+  },
+  "manifest": "https://github.com/jarrodlombardo/scale-handles/releases/latest/download/module.json",
+  "download": "AUTOMATIC"
+}
