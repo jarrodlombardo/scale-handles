@@ -1,5 +1,10 @@
 const layersWithHandles = new Set();
 
+// debug tooling
+// Hooks.on("canvasReady", () => {
+//     window.__PIXI_DEVTOOLS__ = { renderer: canvas.app.renderer, stage: canvas.app.stage };
+// });
+
 Hooks.once("setup", () => {
     let scaleFactorSetting = {
         name: game.i18n.localize('scale-handles.scaleFactorLabel'),
@@ -53,10 +58,10 @@ Hooks.once("setup", () => {
         await original_draw.call(this, newStyle);
     };
     const autoscale_draw = async function(style) {
-        const autoscaleFactor = 1 / canvas.scene._viewPosition.scale;
+        const autoscaleFactor = 1 / (canvas.scene._viewPosition.scale * canvas.dimensions.uiScale);
         let newStyle = {...style, size: style.size * autoscaleFactor};
         await scale_draw.call(this, newStyle);
-        
+
         // Handles are drawn before they are added as children, so we need to
         // traverse ancestors later.
         setTimeout(recordLayerAncestorName, 500, this);
