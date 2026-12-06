@@ -5,6 +5,12 @@ const layersWithHandles = new Set();
 //     window.__PIXI_DEVTOOLS__ = { renderer: canvas.app.renderer, stage: canvas.app.stage };
 // });
 
+Hooks.once('ready', () => {
+    if(!game.modules.get('lib-wrapper')?.active && game.user.isGM)
+        ui.notifications.error("Module 'scale-handles' requires the 'libWrapper' module. Please install and activate it.");
+});
+
+
 Hooks.once("setup", () => {
     let scaleFactorSetting = {
         name: game.i18n.localize('scale-handles.scaleFactorLabel'),
@@ -28,9 +34,6 @@ Hooks.once("setup", () => {
     game.settings.register('scale-handles', 'scaleFactor-'+game.user.name, scaleFactorSetting);
     game.settings.register('scale-handles', 'autoscale-'+game.user.name, autoscaleSetting)
 
-    const Handle = foundry.canvas.containers.ShapeControlsHandle;
-    const original_draw = Handle.prototype.draw;
-
     const scaleFactor = game.settings.get('scale-handles', 'scaleFactor-'+game.user.name);
     const autoscale = game.settings.get('scale-handles', 'autoscale-'+game.user.name)
 
@@ -53,14 +56,14 @@ Hooks.once("setup", () => {
         }
     };
 
-    const scale_draw = async function(style) {
+    const scale_draw = async function(wrapped, style) {
         let newStyle = {...style, size: style.size * scaleFactor};
-        await original_draw.call(this, newStyle);
+        await wrapped(newStyle);
     };
-    const autoscale_draw = async function(style) {
+    const autoscale_draw = async function(wrapped, style) {
         const autoscaleFactor = 1 / (canvas.scene._viewPosition.scale * canvas.dimensions.uiScale);
         let newStyle = {...style, size: style.size * autoscaleFactor};
-        await scale_draw.call(this, newStyle);
+        await scale_draw(wrapped, newStyle);
 
         // Handles are drawn before they are added as children, so we need to
         // traverse ancestors later.
@@ -68,10 +71,21 @@ Hooks.once("setup", () => {
     };
 
     if (autoscale) {
-        Handle.prototype.draw = autoscale_draw;
+        libWrapper.register(
+            "scale-handles",
+            `foundry.canvas.containers.ShapeControlsHandle.prototype.draw`,
+            autoscale_draw,
+            "WRAPPER",
+        );
     } else {
-        Handle.prototype.draw = scale_draw;
+        libWrapper.register(
+            "scale-handles",
+            `foundry.canvas.containers.ShapeControlsHandle.prototype.draw`,
+            scale_draw,
+            "WRAPPER",
+        );
     }
+
 });
 
 Hooks.on("activateCanvasLayer", (layer) => {

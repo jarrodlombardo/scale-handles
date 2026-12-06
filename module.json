@@ -31,6 +31,18 @@
       "paths": ["lang/en.json"]
     }
   },
+  "relationships": {
+    "requires": [
+        {
+            "id": "lib-wrapper",
+            "type": "module",
+            "compatibility": {
+                "minimum": "1.13.5.1",
+                "verified": "1.13.5.1"
+            }
+        }
+    ]
+  },
   "manifest": "https://github.com/jarrodlombardo/scale-handles/releases/latest/download/module.json",
   "download": "AUTOMATIC"
 }
