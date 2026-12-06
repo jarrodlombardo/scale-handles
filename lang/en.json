@@ -3,6 +3,10 @@
         "scaleFactorLabel": "Scale Factor",
         "scaleFactorLabelHint": "A constant factor to multiply the handle size by. Less than 1.0 is smaller. Greater then 1.0 is larger.",
         "autoscaleLabel": "Enable Autoscaling",
-        "autoscaleLabelHint": "Core behavior uses constant size control handles on the canvas (the handles get larger and smaller on your screen as you zoom in and out). Enabling this setting causes handles to scale based on your current zoom each time the control layer is changed. Scale Factor is applied to handles after Autoscaling is calculated."
+        "autoscaleLabelHint": "Core behavior uses constant size control handles on the canvas (the handles get larger and smaller on your screen as you zoom in and out). Enabling this setting causes handles to scale based on your current zoom each time the control layer is changed. Scale Factor is also applied to handles after Autoscaling is calculated.",
+        "scaleWallsLabel": "Enable Wall Scaling",
+        "scaleWallsLabelHint": "Scale all Wall endpoint handles based on Scale Factor.",
+        "autoscaleWallsLabel": "Enable Wall Autoscaling",
+        "autoscaleWallsLabelHint": "Automatically scale Wall endpoint handles every time they refresh. Scale Factor is also applied to handles after Autoscaling is calculated. This setting is ignored if Enable Wall Scaling is unchecked."
     }
 }
