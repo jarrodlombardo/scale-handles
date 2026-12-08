@@ -35,7 +35,30 @@ Hooks.once("setup", () => {
         requiresReload: true
     };
     game.settings.register('scale-handles', 'autoscale-' + game.user.name, autoscaleSetting);
-    const autoscale = game.settings.get('scale-handles', 'autoscale-' + game.user.name);
+    const autoscaleHandles = game.settings.get('scale-handles', 'autoscale-' + game.user.name);
+
+    let scaleCanvasRulerSetting = {
+        name: game.i18n.localize('scale-handles.scaleCanvasRulerLabel'),
+        hint: game.i18n.localize('scale-handles.scaleCanvasRulerLabelHint'),
+        scope: 'user',
+        config: true,
+        type: Boolean,
+        default: true,
+        requiresReload: true
+    };
+    game.settings.register('scale-handles', 'scaleCanvasRuler-' + game.user.name, scaleCanvasRulerSetting);
+    const scaleCanvasRuler = game.settings.get('scale-handles', 'scaleCanvasRuler-' + game.user.name);
+    let autoscaleCanvasRulerSetting = {
+        name: game.i18n.localize('scale-handles.autoscaleCanvasRulerLabel'),
+        hint: game.i18n.localize('scale-handles.autoscaleCanvasRulerLabelHint'),
+        scope: 'user',
+        config: true,
+        type: Boolean,
+        default: true,
+        requiresReload: true
+    };
+    game.settings.register('scale-handles', 'autoscaleCanvasRuler-' + game.user.name, autoscaleCanvasRulerSetting);
+    const autoscaleCanvasRuler = game.settings.get('scale-handles', 'autoscaleCanvasRuler-' + game.user.name);
 
     let scaleWalls = false;
     let autoscaleWalls = false;
@@ -65,40 +88,39 @@ Hooks.once("setup", () => {
         autoscaleWalls = game.settings.get('scale-handles', 'autoscaleWalls-' + game.user.name);
     }
 
-    const findLayerAncestor = function (obj) {
-        if (obj.parent) {
-            // When the parent has a layers object, we know obj is a layer.
-            if (obj.parent.layers) {
-                return obj;
-            }
-            // Continue up the tree.
-            return findLayerAncestor(obj.parent);
-        }
-        // No ancestor was a layer.
-        return null;
-    };
-    const recordLayerAncestorName = function (obj) {
-        const layer = findLayerAncestor(obj);
-        if (layer) {
-            layersWithHandles.add(layer.hookName);
-        }
-    };
-
     const scale_draw = async function (wrapped, style) {
         let newStyle = { ...style, size: style.size * scaleFactor };
         await wrapped(newStyle);
     };
-    const autoscale_draw = async function (wrapped, style) {
-        const autoscaleFactor = 1 / (canvas.scene._viewPosition.scale * canvas.dimensions.uiScale);
-        let newStyle = { ...style, size: style.size * autoscaleFactor };
-        await scale_draw(wrapped, newStyle);
+    if (autoscaleHandles) {
+        const findLayerAncestor = function (obj) {
+            if (obj.parent) {
+                // When the parent has a layers object, we know obj is a layer.
+                if (obj.parent.layers) {
+                    return obj;
+                }
+                // Continue up the tree.
+                return findLayerAncestor(obj.parent);
+            }
+            // No ancestor was a layer.
+            return null;
+        };
+        const recordLayerAncestorName = function (obj) {
+            const layer = findLayerAncestor(obj);
+            if (layer) {
+                layersWithHandles.add(layer.hookName);
+            }
+        };
 
-        // Handles are drawn before they are added as children, so we need to
-        // traverse ancestors later.
-        setTimeout(recordLayerAncestorName, 500, this);
-    };
+        const autoscale_draw = async function (wrapped, style) {
+            const autoscaleFactor = 1 / (canvas.scene._viewPosition.scale * canvas.dimensions.uiScale);
+            let newStyle = { ...style, size: style.size * autoscaleFactor };
+            await scale_draw(wrapped, newStyle);
 
-    if (autoscale) {
+            // Handles are drawn before they are added as children, so we need to
+            // traverse ancestors later.
+            setTimeout(recordLayerAncestorName, 500, this);
+        };
         libWrapper.register(
             "scale-handles",
             `foundry.canvas.containers.ShapeControlsHandle.prototype.draw`,
@@ -114,15 +136,15 @@ Hooks.once("setup", () => {
         );
     }
 
-    const scale_wall_value = function (value) {
-        return value * scaleFactor;
-    };
-    const autoscale_wall_value = function (value) {
-        const autoscaleFactor = 1 / (canvas.scene._viewPosition.scale * canvas.dimensions.uiScale);
-        return scale_wall_value(value * autoscaleFactor);
-    };
-
     if (scaleWalls) {
+        const scale_wall_value = function (value) {
+            return value * scaleFactor;
+        };
+        const autoscale_wall_value = function (value) {
+            const autoscaleFactor = 1 / (canvas.scene._viewPosition.scale * canvas.dimensions.uiScale);
+            return scale_wall_value(value * autoscaleFactor);
+        };
+
         layersWithHandles.add('wallsLayer');
         Hooks.on("refreshWall", (wall, flags) => {
             const scaleFunction = autoscaleWalls ? autoscale_wall_value : scale_wall_value;
@@ -159,6 +181,88 @@ Hooks.once("setup", () => {
             }
         });
     }
+
+    if (scaleCanvasRuler) {
+        const scale_getWaypointStyle = function (wrapped, waypoint) {
+            const style = wrapped(waypoint);
+            let newStyle = { ...style, radius: style.radius * scaleFactor };
+            return newStyle;
+        };
+        const scale_getSegmentStyle = function (wrapped, waypoint) {
+            const style = wrapped(waypoint);
+            let newStyle = { ...style, width: style.width * scaleFactor };
+            return newStyle;
+        };
+        const scale_getWaypointLabelContext = function (wrapped, waypoint, state) {
+            const context = wrapped(waypoint, state);
+            if (context) {
+                let newContext = { ...context, uiScale: context.uiScale * scaleFactor };
+                return newContext;
+            }
+        };
+
+        if (autoscaleCanvasRuler) {
+            const autoscale_getWaypointStyle = function (wrapped, waypoint) {
+                const style = scale_getWaypointStyle(wrapped, waypoint);
+                const autoscaleFactor = 1 / (canvas.scene._viewPosition.scale * canvas.dimensions.uiScale);
+                let newStyle = { ...style, radius: style.radius * autoscaleFactor };
+                return newStyle;
+            };
+            const autoscale_getSegmentStyle = function (wrapped, waypoint) {
+                const style = scale_getSegmentStyle(wrapped, waypoint);
+                const autoscaleFactor = 1 / (canvas.scene._viewPosition.scale * canvas.dimensions.uiScale);
+                let newStyle = { ...style, width: style.width * autoscaleFactor };
+                return newStyle;
+            };
+            const autoscale_getWaypointLabelContext = function (wrapped, waypoint, state) {
+                const context = scale_getWaypointLabelContext(wrapped, waypoint, state);
+                if (context) {
+                    const autoscaleFactor = 1 / (canvas.scene._viewPosition.scale * canvas.dimensions.uiScale);
+                    let newContext = { ...context, uiScale: context.uiScale * autoscaleFactor };
+                    return newContext;
+                }
+            };
+            libWrapper.register(
+                "scale-handles",
+                `foundry.canvas.interaction.Ruler.prototype._getWaypointStyle`,
+                autoscale_getWaypointStyle,
+                "WRAPPER",
+            );
+            libWrapper.register(
+                "scale-handles",
+                `foundry.canvas.interaction.Ruler.prototype._getSegmentStyle`,
+                autoscale_getSegmentStyle,
+                "WRAPPER",
+            );
+            libWrapper.register(
+                "scale-handles",
+                `foundry.canvas.interaction.Ruler.prototype._getWaypointLabelContext`,
+                autoscale_getWaypointLabelContext,
+                "WRAPPER",
+            );
+        } else {
+            libWrapper.register(
+                "scale-handles",
+                `foundry.canvas.interaction.Ruler.prototype._getWaypointStyle`,
+                scale_getWaypointStyle,
+                "WRAPPER",
+            );
+            libWrapper.register(
+                "scale-handles",
+                `foundry.canvas.interaction.Ruler.prototype._getSegmentStyle`,
+                scale_getSegmentStyle,
+                "WRAPPER",
+            );
+            libWrapper.register(
+                "scale-handles",
+                `foundry.canvas.interaction.Ruler.prototype._getWaypointLabelContext`,
+                scale_getWaypointLabelContext,
+                "WRAPPER",
+            );
+        }
+    }
+
+
 });
 
 Hooks.on("activateCanvasLayer", (layer) => {

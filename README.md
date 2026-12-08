@@ -15,11 +15,13 @@ After installing, remember to enable the module in the world so you can use it.
 This module provides the following Game Settings for all users:
 
 * **Scale Factor** A constant factor to multiply the handle size by. Less than 1.0 is smaller. Greater then 1.0 is larger. Default is 1.0.
-* **Enable Autoscaling** Core behavior uses constant size control handles on the canvas (the handles get larger and smaller on your screen as you zoom in and out). Enabling this setting causes handles to scale based on your current zoom each time the control layer is changed. Scale Factor is applied to handles after Autoscaling is calculated.
+* **Autoscale Handles** Core behavior uses constant size control handles on the canvas (the handles get larger and smaller on your screen as you zoom in and out). Enabling this setting causes **most** handles to scale based on your current zoom each time the control layer is changed. Scale Factor is also applied to handles as part of the Autoscale calculation.
+* **Canvas Ruler Scaling** Scale all Canvas Rulers based on Scale Factor.
+* **Autoscale Canvas Rulers** Automatically scale Canvas Rulers every time they refresh. Scale Factor is also applied to handles as part of the Autoscale calculation. This setting is ignored if *Canvas Ruler Scaling* is unchecked."
 
 This module provides the following Game Settings for GM users:
 
-* **Enable Wall Scaling** Scale all Wall endpoint handles based on Scale Factor.
-* **Enable Wall Autoscaling** Automatically scale Wall endpoint handles every time they refresh. Scale Factor is also applied to handles after Autoscaling is calculated. This setting is ignored if *Enable Wall Scaling* is unchecked.
+* **Wall Scaling** Scale all Wall endpoint handles based on Scale Factor.
+* **Autoscale Walls** Automatically scale Wall endpoint handles every time they refresh. Scale Factor is also applied to handles as part of the Autoscale calculation. This setting is ignored if *Wall Scaling* is unchecked.
 
-The handles on Tiles, selected Regions, Ambient Lights, and Wall enpoints are currently known to scale.
+If you see handles that don't scale but should, please [open an issue](https://github.com/jarrodlombardo/scale-handles/issues).
