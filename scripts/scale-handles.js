@@ -60,6 +60,29 @@ Hooks.once("setup", () => {
     game.settings.register('scale-handles', 'autoscaleCanvasRuler-' + game.user.name, autoscaleCanvasRulerSetting);
     const autoscaleCanvasRuler = game.settings.get('scale-handles', 'autoscaleCanvasRuler-' + game.user.name);
 
+    let scalePlaceableHUDSetting = {
+        name: game.i18n.localize('scale-handles.scalePlaceableHUDLabel'),
+        hint: game.i18n.localize('scale-handles.scalePlaceableHUDLabelHint'),
+        scope: 'user',
+        config: true,
+        type: Boolean,
+        default: true,
+        requiresReload: true
+    };
+    game.settings.register('scale-handles', 'scalePlaceableHUD-' + game.user.name, scalePlaceableHUDSetting);
+    const scalePlaceableHUD = game.settings.get('scale-handles', 'scalePlaceableHUD-' + game.user.name);
+    let autoscalePlaceableHUDSetting = {
+        name: game.i18n.localize('scale-handles.autoscalePlaceableHUDLabel'),
+        hint: game.i18n.localize('scale-handles.autoscalePlaceableHUDLabelHint'),
+        scope: 'user',
+        config: true,
+        type: Boolean,
+        default: true,
+        requiresReload: true
+    };
+    game.settings.register('scale-handles', 'autoscalePlaceableHUD-' + game.user.name, autoscalePlaceableHUDSetting);
+    const autoscalePlaceableHUD = game.settings.get('scale-handles', 'autoscalePlaceableHUD-' + game.user.name);
+
     let scaleWalls = false;
     let autoscaleWalls = false;
     if (game.user.isGM) {
@@ -262,6 +285,38 @@ Hooks.once("setup", () => {
         }
     }
 
+    if (scalePlaceableHUD) {
+        const scale_HUD_updatePosition = function (wrapped, position) {
+            position = wrapped(position);
+            position.scale = position.scale * scaleFactor;
+            position.width = position.width / scaleFactor;
+            position.height = position.height / scaleFactor;
+            return position;
+        };
+        if (autoscalePlaceableHUD) {
+            const autoscale_HUD_updatePosition = function (wrapped, position) {
+                position = scale_HUD_updatePosition(wrapped, position);
+                const autoscaleFactor = 1 / (canvas.scene._viewPosition.scale * canvas.dimensions.uiScale);
+                position.scale = position.scale * autoscaleFactor;
+                position.width = position.width / autoscaleFactor;
+                position.height = position.height / autoscaleFactor;
+                return position;
+            };
+            libWrapper.register(
+                "scale-handles",
+                `foundry.applications.hud.BasePlaceableHUD.prototype._updatePosition`,
+                autoscale_HUD_updatePosition,
+                "WRAPPER",
+            );
+        } else {
+            libWrapper.register(
+                "scale-handles",
+                `foundry.applications.hud.BasePlaceableHUD.prototype._updatePosition`,
+                scale_HUD_updatePosition,
+                "WRAPPER",
+            );
+        }
+    }
 
 });
 

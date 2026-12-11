@@ -11,6 +11,10 @@
         "scaleCanvasRulerLabel": "Canvas Ruler Scaling",
         "scaleCanvasRulerLabelHint": "Scale all Canvas Rulers based on Scale Factor.",
         "autoscaleCanvasRulerLabel": "Autoscale Canvas Rulers",
-        "autoscaleCanvasRulerLabelHint": "Automatically scale Canvas Rulers every time they refresh. Scale Factor is also applied to handles as part of the Autoscale calculation. This setting is ignored if 'Canvas Ruler Scaling' is unchecked."
+        "autoscaleCanvasRulerLabelHint": "Automatically scale Canvas Rulers every time they refresh. Scale Factor is also applied to handles as part of the Autoscale calculation. This setting is ignored if 'Canvas Ruler Scaling' is unchecked.",
+        "scalePlaceableHUDLabel": "Placeable HUD Scaling",
+        "scalePlaceableHUDLabelHint": "Scale all Placeable HUD UI based on Scale Factor. An example of a Placeable HUD is the HUD that appears around a Token when you right click.",
+        "autoscalePlaceableHUDLabel": "Autoscale Placeable HUD",
+        "autoscalePlaceableHUDLabelHint": "Automatically scale Placeable HUD UI every time they refresh. Scale Factor is also applied to handles as part of the Autoscale calculation. This setting is ignored if 'Placeable HUD Scaling' is unchecked."
      }
 }
