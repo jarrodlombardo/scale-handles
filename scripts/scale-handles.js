@@ -321,7 +321,13 @@ Hooks.once("setup", () => {
 });
 
 Hooks.on("activateCanvasLayer", (layer) => {
-    const autoscale = game.settings.get('scale-handles', 'autoscale-' + game.user.name)
+    const autoscale =
+        game.settings.get('scale-handles', 'autoscale-' + game.user.name) ||
+        (
+            game.user.isGM &&
+            game.settings.get('scale-handles', 'scaleWalls-' + game.user.name) &&
+            game.settings.get('scale-handles', 'autoscaleWalls-' + game.user.name)
+        );
     if (autoscale && layersWithHandles.has(layer.hookName)) {
         // schedule a redraw
         layer.draw();
