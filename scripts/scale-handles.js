@@ -1,118 +1,87 @@
-const layersWithHandles = new Set();
-
 // debug tooling
 // Hooks.on("canvasReady", () => {
 //     window.__PIXI_DEVTOOLS__ = { renderer: canvas.app.renderer, stage: canvas.app.stage };
 // });
 
-Hooks.once('ready', () => {
-    if (!game.modules.get('lib-wrapper')?.active && game.user.isGM)
-        ui.notifications.error("Module 'scale-handles' requires the 'libWrapper' module. Please install and activate it.");
+const layersWithHandles = new Set();
+const MODULE_NAME = 'scale-handles';
+const SCALE_FACTOR_KEY = 'scaleFactor';
+const KEYS = Object.freeze({
+    AUTOSCALE: 'autoscale',
+    SCALE_CANVAS_RULER: 'scaleCanvasRuler',
+    AUTOSCALE_CANVAS_RULER: 'autoscaleCanvasRuler',
+    SCALE_PLACEABLE_HUD: 'scalePlaceableHUD',
+    AUTOSCALE_PLACEABLE_HUD: 'autoscalePlaceableHUD',
+    SCALE_WALLS: 'scaleWalls',
+    AUTOSCALE_WALLS: 'autoscaleWalls'
 });
 
+Hooks.once('ready', () => {
+    if (!game.modules.get('lib-wrapper')?.active && game.user.isGM)
+        ui.notifications.error(`Module ${MODULE_NAME} requires the 'libWrapper' module. Please install and activate it.`);
+});
+
+const settingGet = function (key) {
+    return game.settings.get(MODULE_NAME, `${key}-${game.user.name}`);
+}
+
+const scaleFactor = function () { return settingGet(SCALE_FACTOR_KEY); }
+const scaleMultiply = function (value) { return value * scaleFactor(); }
+const scaleDivide = function (value) { return value / scaleFactor(); }
+const autoscaleFactor = function () { return 1 / (canvas.scene._viewPosition.scale * canvas.dimensions.uiScale); }
+const autoscaleMultiply = function (value) { return value * autoscaleFactor(); }
+const autoscaleDivide = function (value) { return value / autoscaleFactor(); }
 
 Hooks.once("setup", () => {
-    let scaleFactorSetting = {
-        name: game.i18n.localize('scale-handles.scaleFactorLabel'),
-        hint: game.i18n.localize('scale-handles.scaleFactorLabelHint'),
+    const SETTINGS = new Map();
+    SETTINGS.set(SCALE_FACTOR_KEY, {
+        name: game.i18n.localize(`${MODULE_NAME}.${SCALE_FACTOR_KEY}Label`),
+        hint: game.i18n.localize(`${MODULE_NAME}.${SCALE_FACTOR_KEY}LabelHint`),
         scope: 'user',
         config: true,
         type: Number,
         default: 1.0,
         range: { min: 0 },
         requiresReload: true
-    };
-    game.settings.register('scale-handles', 'scaleFactor-' + game.user.name, scaleFactorSetting);
-    const scaleFactor = game.settings.get('scale-handles', 'scaleFactor-' + game.user.name);
+    });
+    for (const keyValue of Object.values(KEYS)) {
+        SETTINGS.set(keyValue, {
+            name: game.i18n.localize(`${MODULE_NAME}.${keyValue}Label`),
+            hint: game.i18n.localize(`${MODULE_NAME}.${keyValue}LabelHint`),
+        scope: 'user',
+        config: true,
+        type: Boolean,
+        default: true,
+        requiresReload: true
+        });
+    }
+    const settingRegister = function (key) {
+        game.settings.register(MODULE_NAME, `${key}-${game.user.name}`, SETTINGS.get(key));
+    }
+    settingRegister(SCALE_FACTOR_KEY);
+    settingRegister(KEYS.AUTOSCALE);
+    settingRegister(KEYS.SCALE_CANVAS_RULER);
+    settingRegister(KEYS.AUTOSCALE_CANVAS_RULER);
+    settingRegister(KEYS.SCALE_PLACEABLE_HUD);
+    settingRegister(KEYS.AUTOSCALE_PLACEABLE_HUD);
 
-    let autoscaleSetting = {
-        name: game.i18n.localize('scale-handles.autoscaleLabel'),
-        hint: game.i18n.localize('scale-handles.autoscaleLabelHint'),
-        scope: 'user',
-        config: true,
-        type: Boolean,
-        default: true,
-        requiresReload: true
-    };
-    game.settings.register('scale-handles', 'autoscale-' + game.user.name, autoscaleSetting);
-    const autoscaleHandles = game.settings.get('scale-handles', 'autoscale-' + game.user.name);
-
-    let scaleCanvasRulerSetting = {
-        name: game.i18n.localize('scale-handles.scaleCanvasRulerLabel'),
-        hint: game.i18n.localize('scale-handles.scaleCanvasRulerLabelHint'),
-        scope: 'user',
-        config: true,
-        type: Boolean,
-        default: true,
-        requiresReload: true
-    };
-    game.settings.register('scale-handles', 'scaleCanvasRuler-' + game.user.name, scaleCanvasRulerSetting);
-    const scaleCanvasRuler = game.settings.get('scale-handles', 'scaleCanvasRuler-' + game.user.name);
-    let autoscaleCanvasRulerSetting = {
-        name: game.i18n.localize('scale-handles.autoscaleCanvasRulerLabel'),
-        hint: game.i18n.localize('scale-handles.autoscaleCanvasRulerLabelHint'),
-        scope: 'user',
-        config: true,
-        type: Boolean,
-        default: true,
-        requiresReload: true
-    };
-    game.settings.register('scale-handles', 'autoscaleCanvasRuler-' + game.user.name, autoscaleCanvasRulerSetting);
-    const autoscaleCanvasRuler = game.settings.get('scale-handles', 'autoscaleCanvasRuler-' + game.user.name);
-
-    let scalePlaceableHUDSetting = {
-        name: game.i18n.localize('scale-handles.scalePlaceableHUDLabel'),
-        hint: game.i18n.localize('scale-handles.scalePlaceableHUDLabelHint'),
-        scope: 'user',
-        config: true,
-        type: Boolean,
-        default: true,
-        requiresReload: true
-    };
-    game.settings.register('scale-handles', 'scalePlaceableHUD-' + game.user.name, scalePlaceableHUDSetting);
-    const scalePlaceableHUD = game.settings.get('scale-handles', 'scalePlaceableHUD-' + game.user.name);
-    let autoscalePlaceableHUDSetting = {
-        name: game.i18n.localize('scale-handles.autoscalePlaceableHUDLabel'),
-        hint: game.i18n.localize('scale-handles.autoscalePlaceableHUDLabelHint'),
-        scope: 'user',
-        config: true,
-        type: Boolean,
-        default: true,
-        requiresReload: true
-    };
-    game.settings.register('scale-handles', 'autoscalePlaceableHUD-' + game.user.name, autoscalePlaceableHUDSetting);
-    const autoscalePlaceableHUD = game.settings.get('scale-handles', 'autoscalePlaceableHUD-' + game.user.name);
+    const autoscaleHandles = settingGet(KEYS.AUTOSCALE);
+    const scaleCanvasRuler = settingGet(KEYS.SCALE_CANVAS_RULER);
+    const autoscaleCanvasRuler = scaleCanvasRuler && settingGet(KEYS.AUTOSCALE_CANVAS_RULER);
+    const scalePlaceableHUD = settingGet(KEYS.SCALE_PLACEABLE_HUD);
+    const autoscalePlaceableHUD = scalePlaceableHUD && settingGet(KEYS.AUTOSCALE_PLACEABLE_HUD);
 
     let scaleWalls = false;
     let autoscaleWalls = false;
     if (game.user.isGM) {
-        let scaleWallsSetting = {
-            name: game.i18n.localize('scale-handles.scaleWallsLabel'),
-            hint: game.i18n.localize('scale-handles.scaleWallsLabelHint'),
-            scope: 'user',
-            config: true,
-            type: Boolean,
-            default: true,
-            requiresReload: true
-        };
-        game.settings.register('scale-handles', 'scaleWalls-' + game.user.name, scaleWallsSetting);
-        scaleWalls = game.settings.get('scale-handles', 'scaleWalls-' + game.user.name);
-
-        let autoscaleWallsSetting = {
-            name: game.i18n.localize('scale-handles.autoscaleWallsLabel'),
-            hint: game.i18n.localize('scale-handles.autoscaleWallsLabelHint'),
-            scope: 'user',
-            config: true,
-            type: Boolean,
-            default: true,
-            requiresReload: true
-        };
-        game.settings.register('scale-handles', 'autoscaleWalls-' + game.user.name, autoscaleWallsSetting);
-        autoscaleWalls = game.settings.get('scale-handles', 'autoscaleWalls-' + game.user.name);
+        settingRegister(KEYS.SCALE_WALLS);
+        settingRegister(KEYS.AUTOSCALE_WALLS);
+        scaleWalls = settingGet(KEYS.SCALE_WALLS);
+        autoscaleWalls = scaleWalls && settingGet(KEYS.AUTOSCALE_WALLS);
     }
 
     const scale_draw = async function (wrapped, style) {
-        let newStyle = { ...style, size: style.size * scaleFactor };
+        let newStyle = { ...style, size: scaleMultiply(style.size) };
         await wrapped(newStyle);
     };
     if (autoscaleHandles) {
@@ -136,8 +105,7 @@ Hooks.once("setup", () => {
         };
 
         const autoscale_draw = async function (wrapped, style) {
-            const autoscaleFactor = 1 / (canvas.scene._viewPosition.scale * canvas.dimensions.uiScale);
-            let newStyle = { ...style, size: style.size * autoscaleFactor };
+            let newStyle = { ...style, size: autoscaleMultiply(style.size) };
             await scale_draw(wrapped, newStyle);
 
             // Handles are drawn before they are added as children, so we need to
@@ -145,14 +113,14 @@ Hooks.once("setup", () => {
             setTimeout(recordLayerAncestorName, 500, this);
         };
         libWrapper.register(
-            "scale-handles",
+            MODULE_NAME,
             `foundry.canvas.containers.ShapeControlsHandle.prototype.draw`,
             autoscale_draw,
             "WRAPPER",
         );
     } else {
         libWrapper.register(
-            "scale-handles",
+            MODULE_NAME,
             `foundry.canvas.containers.ShapeControlsHandle.prototype.draw`,
             scale_draw,
             "WRAPPER",
@@ -160,12 +128,9 @@ Hooks.once("setup", () => {
     }
 
     if (scaleWalls) {
-        const scale_wall_value = function (value) {
-            return value * scaleFactor;
-        };
+        const scale_wall_value = scaleMultiply;
         const autoscale_wall_value = function (value) {
-            const autoscaleFactor = 1 / (canvas.scene._viewPosition.scale * canvas.dimensions.uiScale);
-            return scale_wall_value(value * autoscaleFactor);
+            return scale_wall_value(autoscaleMultiply(value));
         };
 
         layersWithHandles.add('wallsLayer');
@@ -208,18 +173,18 @@ Hooks.once("setup", () => {
     if (scaleCanvasRuler) {
         const scale_getWaypointStyle = function (wrapped, waypoint) {
             const style = wrapped(waypoint);
-            let newStyle = { ...style, radius: style.radius * scaleFactor };
+            let newStyle = { ...style, radius: scaleMultiply(style.radius) };
             return newStyle;
         };
         const scale_getSegmentStyle = function (wrapped, waypoint) {
             const style = wrapped(waypoint);
-            let newStyle = { ...style, width: style.width * scaleFactor };
+            let newStyle = { ...style, width: scaleMultiply(style.width) };
             return newStyle;
         };
         const scale_getWaypointLabelContext = function (wrapped, waypoint, state) {
             const context = wrapped(waypoint, state);
             if (context) {
-                let newContext = { ...context, uiScale: context.uiScale * scaleFactor };
+                let newContext = { ...context, uiScale: scaleMultiply(context.uiScale) };
                 return newContext;
             }
         };
@@ -227,57 +192,54 @@ Hooks.once("setup", () => {
         if (autoscaleCanvasRuler) {
             const autoscale_getWaypointStyle = function (wrapped, waypoint) {
                 const style = scale_getWaypointStyle(wrapped, waypoint);
-                const autoscaleFactor = 1 / (canvas.scene._viewPosition.scale * canvas.dimensions.uiScale);
-                let newStyle = { ...style, radius: style.radius * autoscaleFactor };
+                let newStyle = { ...style, radius: autoscaleMultiply(style.radius) };
                 return newStyle;
             };
             const autoscale_getSegmentStyle = function (wrapped, waypoint) {
                 const style = scale_getSegmentStyle(wrapped, waypoint);
-                const autoscaleFactor = 1 / (canvas.scene._viewPosition.scale * canvas.dimensions.uiScale);
-                let newStyle = { ...style, width: style.width * autoscaleFactor };
+                let newStyle = { ...style, width: autoscaleMultiply(style.width) };
                 return newStyle;
             };
             const autoscale_getWaypointLabelContext = function (wrapped, waypoint, state) {
                 const context = scale_getWaypointLabelContext(wrapped, waypoint, state);
                 if (context) {
-                    const autoscaleFactor = 1 / (canvas.scene._viewPosition.scale * canvas.dimensions.uiScale);
-                    let newContext = { ...context, uiScale: context.uiScale * autoscaleFactor };
+                    let newContext = { ...context, uiScale: autoscaleMultiply(context.uiScale) };
                     return newContext;
                 }
             };
             libWrapper.register(
-                "scale-handles",
+                MODULE_NAME,
                 `foundry.canvas.interaction.Ruler.prototype._getWaypointStyle`,
                 autoscale_getWaypointStyle,
                 "WRAPPER",
             );
             libWrapper.register(
-                "scale-handles",
+                MODULE_NAME,
                 `foundry.canvas.interaction.Ruler.prototype._getSegmentStyle`,
                 autoscale_getSegmentStyle,
                 "WRAPPER",
             );
             libWrapper.register(
-                "scale-handles",
+                MODULE_NAME,
                 `foundry.canvas.interaction.Ruler.prototype._getWaypointLabelContext`,
                 autoscale_getWaypointLabelContext,
                 "WRAPPER",
             );
         } else {
             libWrapper.register(
-                "scale-handles",
+                MODULE_NAME,
                 `foundry.canvas.interaction.Ruler.prototype._getWaypointStyle`,
                 scale_getWaypointStyle,
                 "WRAPPER",
             );
             libWrapper.register(
-                "scale-handles",
+                MODULE_NAME,
                 `foundry.canvas.interaction.Ruler.prototype._getSegmentStyle`,
                 scale_getSegmentStyle,
                 "WRAPPER",
             );
             libWrapper.register(
-                "scale-handles",
+                MODULE_NAME,
                 `foundry.canvas.interaction.Ruler.prototype._getWaypointLabelContext`,
                 scale_getWaypointLabelContext,
                 "WRAPPER",
@@ -288,29 +250,28 @@ Hooks.once("setup", () => {
     if (scalePlaceableHUD) {
         const scale_HUD_updatePosition = function (wrapped, position) {
             position = wrapped(position);
-            position.scale = position.scale * scaleFactor;
-            position.width = position.width / scaleFactor;
-            position.height = position.height / scaleFactor;
+            position.scale = scaleMultiply(position.scale);
+            position.width = scaleDivide(position.width);
+            position.height = scaleDivide(position.height);
             return position;
         };
         if (autoscalePlaceableHUD) {
             const autoscale_HUD_updatePosition = function (wrapped, position) {
                 position = scale_HUD_updatePosition(wrapped, position);
-                const autoscaleFactor = 1 / (canvas.scene._viewPosition.scale * canvas.dimensions.uiScale);
-                position.scale = position.scale * autoscaleFactor;
-                position.width = position.width / autoscaleFactor;
-                position.height = position.height / autoscaleFactor;
+                position.scale = autoscaleMultiply(position.scale);
+                position.width = autoscaleDivide(position.width);
+                position.height = autoscaleDivide(position.height);
                 return position;
             };
             libWrapper.register(
-                "scale-handles",
+                MODULE_NAME,
                 `foundry.applications.hud.BasePlaceableHUD.prototype._updatePosition`,
                 autoscale_HUD_updatePosition,
                 "WRAPPER",
             );
         } else {
             libWrapper.register(
-                "scale-handles",
+                MODULE_NAME,
                 `foundry.applications.hud.BasePlaceableHUD.prototype._updatePosition`,
                 scale_HUD_updatePosition,
                 "WRAPPER",
@@ -321,14 +282,8 @@ Hooks.once("setup", () => {
 });
 
 Hooks.on("activateCanvasLayer", (layer) => {
-    const autoscale =
-        game.settings.get('scale-handles', 'autoscale-' + game.user.name) ||
-        (
-            game.user.isGM &&
-            game.settings.get('scale-handles', 'scaleWalls-' + game.user.name) &&
-            game.settings.get('scale-handles', 'autoscaleWalls-' + game.user.name)
-        );
-    if (autoscale && layersWithHandles.has(layer.hookName)) {
+    const autoscaleEnabled = settingGet(KEYS.AUTOSCALE) || (game.user.isGM && settingGet(KEYS.SCALE_WALLS) && settingGet(KEYS.AUTOSCALE_WALLS));
+    if (autoscaleEnabled && layersWithHandles.has(layer.hookName)) {
         // schedule a redraw
         layer.draw();
     }
