@@ -48,11 +48,11 @@ Hooks.once("setup", () => {
         SETTINGS.set(keyValue, {
             name: game.i18n.localize(`${MODULE_NAME}.${keyValue}Label`),
             hint: game.i18n.localize(`${MODULE_NAME}.${keyValue}LabelHint`),
-        scope: 'user',
-        config: true,
-        type: Boolean,
-        default: true,
-        requiresReload: true
+            scope: 'user',
+            config: true,
+            type: Boolean,
+            default: true,
+            requiresReload: true
         });
     }
     const settingRegister = function (key) {
@@ -286,5 +286,45 @@ Hooks.on("activateCanvasLayer", (layer) => {
     if (autoscaleEnabled && layersWithHandles.has(layer.hookName)) {
         // schedule a redraw
         layer.draw();
+    }
+});
+
+Hooks.on('renderSettingsConfig', (app, html, options) => {
+    const moduleTab = html.querySelector(`.tab[data-tab=${MODULE_NAME}]`);
+
+    // Wrap sections of the settings in boxes
+    const keysToWrap = [KEYS.SCALE_CANVAS_RULER, KEYS.SCALE_PLACEABLE_HUD, KEYS.SCALE_WALLS];
+    let lastWrapper = null;
+    for (let keyToWrap of keysToWrap) {
+        const formDivs = moduleTab.querySelectorAll(`div:has(label[for*='${keyToWrap}'])`)
+        if (formDivs && formDivs.length >= 1) {
+            const wrapper = document.createElement("div");
+            wrapper.style = "border-radius: 10px; border: 1px solid; padding: 10px;"
+            formDivs[0].parentNode.insertBefore(wrapper, formDivs[0]);
+            let index = 0;
+            const input0 = formDivs[0].querySelector('input');
+            for (let div of formDivs) {
+                if (index > 0 && input0) {
+                    // Disable the secondary inputs based on the primary input
+                    const divInput = div.querySelector('input');
+                    // initial state
+                    divInput.disabled = !input0.checked;
+                    div.style.opacity = input0.checked ? 1 : 0.4;
+                    input0.addEventListener("change", () => {
+                        // update on 'change'
+                        divInput.disabled = !input0.checked;
+                        div.style.opacity = input0.checked ? 1 : 0.4;
+                    });
+                }
+                wrapper.appendChild(div);
+                index++;
+            }
+            lastWrapper = wrapper;
+        }
+    }
+    if (lastWrapper) {
+        const colophon = document.createElement("div");
+        colophon.innerHTML = `If you encounter any issues with this module, please <a href="https://github.com/jarrodlombardo/scale-handles/issues">notify the developer here</a>.`;
+        lastWrapper.after(colophon);
     }
 });
