@@ -3,7 +3,7 @@
         "scaleFactorLabel": "Scale Factor",
         "scaleFactorLabelHint": "A constant factor to multiply the handle size by. Less than 1.0 is smaller. Greater than 1.0 is larger.",
         "autoscaleLabel": "Autoscale Handles",
-        "autoscaleLabelHint": "Core behavior uses constant size control handles on the canvas (the handles get larger and smaller on your screen as you zoom in and out). Enabling this setting causes **most** handles to scale based on your current zoom each time the control layer is changed. Scale Factor is also applied to handles as part of the Autoscale calculation.",
+        "autoscaleLabelHint": "Core behavior uses constant size control handles on the canvas (the handles get larger and smaller on your screen as you zoom in and out). Enabling this setting causes most handles to scale based on your current zoom each time the control layer is changed. Scale Factor is also applied to handles as part of the Autoscale calculation.",
         "scaleWallsLabel": "Wall Scaling",
         "scaleWallsLabelHint": "Scale all Wall endpoint handles based on Scale Factor.",
         "autoscaleWallsLabel": "Autoscale Wall Endpoints",
@@ -15,6 +15,6 @@
         "scalePlaceableHUDLabel": "Placeable HUD Scaling",
         "scalePlaceableHUDLabelHint": "Scale all Placeable HUD UI based on Scale Factor. An example of a Placeable HUD is the HUD that appears around a Token when you right click.",
         "autoscalePlaceableHUDLabel": "Autoscale Placeable HUD",
-        "autoscalePlaceableHUDLabelHint": "Automatically scale Placeable HUD UI every time they refresh. Scale Factor is also applied to handles as part of the Autoscale calculation. This setting is ignored if 'Placeable HUD Scaling' is unchecked."
-     }
+        "autoscalePlaceableHUDLabelHint": "Automatically scale Placeable HUD UI every time they refresh. Scale Factor is also applied to the HUD as part of the Autoscale calculation. This setting is ignored if 'Placeable HUD Scaling' is unchecked."
+    }
 }
