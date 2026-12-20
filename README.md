@@ -25,5 +25,7 @@ This module provides the following Game Settings for GM users:
 
 * **Wall Scaling** Scale all Wall endpoint handles based on Scale Factor.
   * **Autoscale Walls** Automatically scale Wall endpoint handles every time they refresh. Scale Factor is also applied to handles as part of the Autoscale calculation. This setting is ignored if *Wall Scaling* is unchecked.
+ 
+![scale-handeles Game Settings screenshot](https://github.com/jarrodlombardo/documentation/blob/main/scale-handles/settings-tab.png?raw=true)
 
 If you see handles that don't scale but should, please [open an issue](https://github.com/jarrodlombardo/scale-handles/issues).
